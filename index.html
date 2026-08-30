@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiMo v2.5 Pro Studio</title>
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Highlight.js CSS for Code Highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  
+  <!-- KaTeX CSS for Math Rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+  
+  <style>
+    :root {
+      --bg-primary: #121316;
+      --bg-secondary: #1a1c23;
+      --bg-tertiary: #242731;
+      --bg-chat-user: #2d3242;
+      --bg-chat-assistant: #1a1c23;
+      --accent-color: #6366f1;
+      --accent-hover: #4f46e5;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --border-color: #2e3344;
+      --reasoning-bg: #141720;
+      --reasoning-border: #373e54;
+      --sidebar-width: 320px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Layout Containers */
+    #sidebar {
+      width: var(--sidebar-width);
+      background-color: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+      z-index: 10;
+    }
+
+    #main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      position: relative;
+    }
+
+    /* Header */
+    header {
+      height: 60px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background-color: var(--bg-secondary);
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .header-title i {
+      color: var(--accent-color);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background-color: var(--border-color);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-color);
+      border-color: var(--accent-color);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    select, input, textarea {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent-color);
+    }
+
+    /* Sidebar Content */
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sidebar-section {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar-section h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-container input[type="range"] {
+      flex: 1;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    .history-item {
+      padding: 10px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .history-item:hover, .history-item.active {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .history-item-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+
+    /* Chat Window */
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .message {
+      display: flex;
+      gap: 16px;
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .avatar-user {
+      background-color: #3b82f6;
+      color: #fff;
+    }
+
+    .avatar-assistant {
+      background-color: var(--accent-color);
+      color: #fff;
+    }
+
+    .message-content {
+      flex: 1;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      line-height: 1.6;
+      font-size: 0.95rem;
+      overflow-x: auto;
+    }
+
+    .message.user .message-content {
+      background-color: var(--bg-chat-user);
+    }
+
+    /* Reasoning / Thinking Details Box */
+    details.reasoning-box {
+      background-color: var(--reasoning-bg);
+      border: 1px solid var(--reasoning-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+
+    details.reasoning-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #a5b4fc;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    details.reasoning-box summary:hover {
+      color: #c7d2fe;
+    }
+
+    .reasoning-text {
+      margin-top: 10px;
+      color: #94a3b8;
+      white-space: pre-wrap;
+      border-left: 2px solid var(--accent-color);
+      padding-left: 10px;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+
+    /* Code Blocks */
+    pre {
+      background-color: #0d1117 !important;
+      border-radius: 8px;
+      padding: 14px;
+      margin: 12px 0;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    code {
+      font-family: "Fira Code", Consolas, Monaco, "Courier New", monospace;
+    }
+
+    .code-copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background-color: var(--bg-tertiary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      opacity: 0.8;
+    }
+
+    .code-copy-btn:hover {
+      opacity: 1;
+      color: var(--text-primary);
+    }
+
+    /* Welcome / Empty State */
+    .welcome-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-secondary);
+      text-align: center;
+      gap: 16px;
+    }
+
+    .welcome-container i {
+      font-size: 3rem;
+      color: var(--accent-color);
+    }
+
+    .suggestion-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      max-width: 700px;
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    .suggestion-card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .suggestion-card:hover {
+      border-color: var(--accent-color);
+      transform: translateY(-2px);
+    }
+
+    .suggestion-card h4 {
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    .suggestion-card p {
+      font-size: 0.8rem;
+    }
+
+    /* Input Footer */
+    #input-container {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-secondary);
+    }
+
+    .input-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      gap: 10px;
+    }
+
+    #user-input {
+      flex: 1;
+      resize: none;
+      height: 52px;
+      max-height: 200px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      border-radius: 10px;
+      line-height: 1.5;
+    }
+
+    #send-btn, #stop-btn {
+      height: 52px;
+      width: 52px;
+      border-radius: 10px;
+      justify-content: center;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      #sidebar {
+        position: absolute;
+        height: 100%;
+        transform: translateX(-100%);
+      }
+
+      #sidebar.open {
+        transform: translateX(0);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <h2><i class="fa-solid fa-sliders"></i> 設定</h2>
+      <button class="btn btn-icon" id="close-sidebar-btn" style="display:none;"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>API プロバイダー</h3>
+      <div class="form-group">
+        <label for="provider-select">プロバイダー種別</label>
+        <select id="provider-select">
+          <option value="xiaomi-official">Xiaomi MiMo 公式 API (Pay-as-you-go)</option>
+          <option value="xiaomi-token-plan">Xiaomi MiMo 公式 (Token Plan)</option>
+          <option value="openrouter">OpenRouter (サードパーティ)</option>
+          <option value="custom">カスタム OpenAI 互換 API</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="api-key">API キー</label>
+        <input type="password" id="api-key" placeholder="sk-... または tp-..." autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="base-url">ベース URL (エンドポイント)</label>
+        <input type="text" id="base-url" value="https://api.xiaomimimo.com/v1">
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>モデル & パラメータ</h3>
+      <div class="form-group">
+        <label for="model-select">モデル選択</label>
+        <select id="model-select">
+          <option value="mimo-v2.5-pro">mimo-v2.5-pro (Flagship Official)</option>
+          <option value="mimo-v2.5-pro-ultraspeed">mimo-v2.5-pro-ultraspeed (Fast Official)</option>
+          <option value="mimo-v2.5">mimo-v2.5 (Omni Official)</option>
+          <option value="xiaomi/mimo-v2.5-pro">xiaomi/mimo-v2.5-pro (OpenRouter)</option>
+          <option value="custom">カスタムモデル名の指定...</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="custom-model-group" style="display:none;">
+        <label for="custom-model-input">カスタムモデル ID</label>
+        <input type="text" id="custom-model-input" placeholder="e.g. mimo-v2.5-pro">
+      </div>
+
+      <div class="form-group">
+        <label for="temperature">Temperature: <span id="temp-val">0.7</span></label>
+        <div class="slider-container">
+          <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="max-tokens">Max Tokens</label>
+        <input type="number" id="max-tokens" value="4096" min="256" max="32768">
+      </div>
+
+      <div class="form-group">
+        <label for="system-prompt">システムプロンプト</label>
+        <textarea id="system-prompt" rows="3" placeholder="AIの役割や動作ルールを指定..."></textarea>
+      </div>
+    </div>
+
+    <div class="sidebar-header" style="border-top: 1px solid var(--border-color);">
+      <h3><i class="fa-solid fa-clock-history"></i> 会話履歴</h3>
+      <button class="btn btn-icon" id="new-chat-btn" title="新しいチャット"><i class="fa-solid fa-plus"></i></button>
+    </div>
+
+    <div class="history-list" id="history-list">
+      <!-- Dynamic history items -->
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main-content">
+    <header>
+      <div class="header-title">
+        <button class="btn btn-icon" id="toggle-sidebar-btn"><i class="fa-solid fa-bars"></i></button>
+        <i class="fa-solid fa-robot"></i>
+        <span>MiMo v2.5 Pro Studio</span>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn" id="export-chat-btn" title="チャット履歴を出力"><i class="fa-solid fa-download"></i> エクスポート</button>
+        <button class="btn" id="clear-chat-btn" title="画面を清掃"><i class="fa-solid fa-trash"></i> 消去</button>
+      </div>
+    </header>
+
+    <!-- Chat Message Container -->
+    <div id="chat-container">
+      <div class="welcome-container" id="welcome-screen">
+        <i class="fa-solid fa-brain"></i>
+        <h2>Xiaomi MiMo-V2.5-Pro</h2>
+        <p>1.02兆パラメータ・ハイブリッドアテンション・1Mトークンコンテキスト対応 flagship AI agentモデル</p>
+        
+        <div class="suggestion-grid">
+          <div class="suggestion-card" onclick="setPrompt('複雑なアルゴリズムのPython実装とその計算量解析を行ってください。')">
+            <h4><i class="fa-solid fa-code"></i> コード設計 & リファクタリング</h4>
+            <p>アルゴリズム実装と計算量解析</p>
+          </div>
+          <div class="suggestion-card" onclick="setPrompt('MiMo v2.5 Proの長文文脈理解能力とエージェント機能について詳しく説明してください。')">
+            <h4><i class="fa-solid fa-book"></i> 長文分析 & エージェント</h4>
+            <p>モデルの特徴とエージェント機能の解説</p>
+          </div>
+          <div class="suggestion-card" onclick="setPrompt('次のシステム設計のボトルネックを検出し、最適なアーキテクチャを提案してください：...')">
+            <h4><i class="fa-solid fa-network-wired"></i> システムアーキテクチャ設計</h4>
+            <p>システム構成案とボトルネック検出</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Footer -->
+    <div id="input-container">
+      <div class="input-wrapper">
+        <textarea id="user-input" placeholder="メッセージを入力... (Shift + Enter で改行)"></textarea>
+        <button class="btn btn-primary" id="send-btn" title="送信"><i class="fa-solid fa-paper-plane"></i></button>
+        <button class="btn" id="stop-btn" style="display: none;" title="停止"><i class="fa-solid fa-square"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CDN Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+
+  <script>
+    // Provider defaults
+    const PROVIDERS = {
+      'xiaomi-official': {
+        baseUrl: 'https://api.xiaomimimo.com/v1',
+        defaultModel: 'mimo-v2.5-pro'
+      },
+      'xiaomi-token-plan': {
+        baseUrl: 'https://token-plan-sgp.xiaomimimo.com/v1',
+        defaultModel: 'mimo-v2.5-pro'
+      },
+      'openrouter': {
+        baseUrl: 'https://openrouter.ai/api/v1',
+        defaultModel: 'xiaomi/mimo-v2.5-pro'
+      },
+      'custom': {
+        baseUrl: 'https://api.xiaomimimo.com/v1',
+        defaultModel: 'mimo-v2.5-pro'
+      }
+    };
+
+    // State management
+    let state = {
+      provider: localStorage.getItem('mimo_provider') || 'xiaomi-official',
+      apiKey: localStorage.getItem('mimo_api_key') || '',
+      baseUrl: localStorage.getItem('mimo_base_url') || 'https://api.xiaomimimo.com/v1',
+      model: localStorage.getItem('mimo_model') || 'mimo-v2.5-pro',
+      customModel: localStorage.getItem('mimo_custom_model') || '',
+      temperature: parseFloat(localStorage.getItem('mimo_temperature')) || 0.7,
+      maxTokens: parseInt(localStorage.getItem('mimo_max_tokens')) || 4096,
+      systemPrompt: localStorage.getItem('mimo_system_prompt') || '',
+      conversations: JSON.parse(localStorage.getItem('mimo_conversations') || '[]'),
+      currentChatId: null,
+      messages: [],
+      isGenerating: false,
+      abortController: null
+    };
+
+    // DOM Elements
+    const providerSelect = document.getElementById('provider-select');
+    const apiKeyInput = document.getElementById('api-key');
+    const baseUrlInput = document.getElementById('base-url');
+    const modelSelect = document.getElementById('model-select');
+    const customModelGroup = document.getElementById('custom-model-group');
+    const customModelInput = document.getElementById('custom-model-input');
+    const tempInput = document.getElementById('temperature');
+    const tempVal = document.getElementById('temp-val');
+    const maxTokensInput = document.getElementById('max-tokens');
+    const systemPromptInput = document.getElementById('system-prompt');
+    
+    const chatContainer = document.getElementById('chat-container');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const clearChatBtn = document.getElementById('clear-chat-btn');
+    const exportChatBtn = document.getElementById('export-chat-btn');
+    const newChatBtn = document.getElementById('new-chat-btn');
+    const historyList = document.getElementById('history-list');
+    
+    const sidebar = document.getElementById('sidebar');
+    const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
+
+    // Configure Marked.js
+    marked.setOptions({
+      highlight: function(code, lang) {
+        const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+        return hljs.highlight(code, { language }).value;
+      },
+      breaks: true
+    });
+
+    // Initialize UI
+    function init() {
+      providerSelect.value = state.provider;
+      apiKeyInput.value = state.apiKey;
+      baseUrlInput.value = state.baseUrl;
+      tempInput.value = state.temperature;
+      tempVal.textContent = state.temperature;
+      maxTokensInput.value = state.maxTokens;
+      systemPromptInput.value = state.systemPrompt;
+
+      if (['mimo-v2.5-pro', 'mimo-v2.5-pro-ultraspeed', 'mimo-v2.5', 'xiaomi/mimo-v2.5-pro'].includes(state.model)) {
+        modelSelect.value = state.model;
+      } else {
+        modelSelect.value = 'custom';
+        customModelGroup.style.display = 'block';
+        customModelInput.value = state.model;
+      }
+
+      renderHistory();
+      if (state.conversations.length > 0) {
+        loadConversation(state.conversations[0].id);
+      }
+    }
+
+    // Event Listeners
+    providerSelect.addEventListener('change', (e) => {
+      state.provider = e.target.value;
+      localStorage.setItem('mimo_provider', state.provider);
+
+      if (PROVIDERS[state.provider]) {
+        state.baseUrl = PROVIDERS[state.provider].baseUrl;
+        baseUrlInput.value = state.baseUrl;
+        localStorage.setItem('mimo_base_url', state.baseUrl);
+
+        state.model = PROVIDERS[state.provider].defaultModel;
+        modelSelect.value = state.model;
+        customModelGroup.style.display = 'none';
+        localStorage.setItem('mimo_model', state.model);
+      }
+    });
+
+    apiKeyInput.addEventListener('change', (e) => {
+      state.apiKey = e.target.value.trim();
+      localStorage.setItem('mimo_api_key', state.apiKey);
+    });
+
+    baseUrlInput.addEventListener('change', (e) => {
+      state.baseUrl = e.target.value.trim();
+      localStorage.setItem('mimo_base_url', state.baseUrl);
+    });
+
+    modelSelect.addEventListener('change', (e) => {
+      if (e.target.value === 'custom') {
+        customModelGroup.style.display = 'block';
+        state.model = customModelInput.value.trim() || 'mimo-v2.5-pro';
+      } else {
+        customModelGroup.style.display = 'none';
+        state.model = e.target.value;
+      }
+      localStorage.setItem('mimo_model', state.model);
+    });
+
+    customModelInput.addEventListener('change', (e) => {
+      state.model = e.target.value.trim();
+      localStorage.setItem('mimo_model', state.model);
+    });
+
+    tempInput.addEventListener('input', (e) => {
+      state.temperature = parseFloat(e.target.value);
+      tempVal.textContent = state.temperature;
+      localStorage.setItem('mimo_temperature', state.temperature);
+    });
+
+    maxTokensInput.addEventListener('change', (e) => {
+      state.maxTokens = parseInt(e.target.value) || 4096;
+      localStorage.setItem('mimo_max_tokens', state.maxTokens);
+    });
+
+    systemPromptInput.addEventListener('change', (e) => {
+      state.systemPrompt = e.target.value;
+      localStorage.setItem('mimo_system_prompt', state.systemPrompt);
+    });
+
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Auto-expand textarea
+    userInput.addEventListener('input', () => {
+      userInput.style.height = 'auto';
+      userInput.style.height = Math.min(userInput.scrollHeight, 200) + 'px';
+    });
+
+    sendBtn.addEventListener('click', sendMessage);
+    stopBtn.addEventListener('click', stopGeneration);
+    newChatBtn.addEventListener('click', startNewChat);
+    clearChatBtn.addEventListener('click', clearCurrentChat);
+    exportChatBtn.addEventListener('click', exportChat);
+    toggleSidebarBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+    });
+
+    function setPrompt(promptText) {
+      userInput.value = promptText;
+      userInput.style.height = 'auto';
+      userInput.style.height = Math.min(userInput.scrollHeight, 200) + 'px';
+      userInput.focus();
+    }
+
+    // Helper function to render latex math if KaTeX is loaded
+    function renderMath(element) {
+      if (window.renderMathInElement) {
+        renderMathInElement(element, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false},
+            {left: '\\(', right: '\\)', display: false},
+            {left: '\\[', right: '\\]', display: true}
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // Add Code Copy Buttons to pre elements
+    function addCodeCopyButtons(container) {
+      const pres = container.querySelectorAll('pre');
+      pres.forEach(pre => {
+        if (pre.querySelector('.code-copy-btn')) return;
+        const button = document.createElement('button');
+        button.className = 'code-copy-btn';
+        button.innerHTML = '<i class="fa-regular fa-copy"></i> コピー';
+        button.onclick = () => {
+          const codeText = pre.querySelector('code')?.innerText || pre.innerText;
+          navigator.clipboard.writeText(codeText).then(() => {
+            button.innerHTML = '<i class="fa-solid fa-check"></i> 完了!';
+            setTimeout(() => {
+              button.innerHTML = '<i class="fa-regular fa-copy"></i> コピー';
+            }, 2000);
+          });
+        };
+        pre.appendChild(button);
+      });
+    }
+
+    // Chat rendering logic
+    function createMessageElement(role, content = '', reasoning = '') {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${role}`;
+
+      const avatarDiv = document.createElement('div');
+      avatarDiv.className = `avatar avatar-${role}`;
+      avatarDiv.innerHTML = role === 'user' ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-robot"></i>';
+
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+
+      if (role === 'assistant') {
+        const reasoningBox = document.createElement('details');
+        reasoningBox.className = 'reasoning-box';
+        reasoningBox.style.display = reasoning ? 'block' : 'none';
+        reasoningBox.innerHTML = `
+          <summary><i class="fa-solid fa-brain"></i> 推論プロセス (Reasoning)</summary>
+          <div class="reasoning-text">${escapeHtml(reasoning)}</div>
+        `;
+
+        const textDiv = document.createElement('div');
+        textDiv.className = 'markdown-body';
+        textDiv.innerHTML = marked.parse(content);
+
+        contentDiv.appendChild(reasoningBox);
+        contentDiv.appendChild(textDiv);
+      } else {
+        contentDiv.textContent = content;
+      }
+
+      msgDiv.appendChild(avatarDiv);
+      msgDiv.appendChild(contentDiv);
+
+      return { msgDiv, contentDiv };
+    }
+
+    function escapeHtml(string) {
+      return string.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Send Message
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text || state.isGenerating) return;
+
+      if (!state.apiKey) {
+        alert('画面左側の設定パネルで API キーを入力してください。');
+        sidebar.classList.add('open');
+        apiKeyInput.focus();
+        return;
+      }
+
+      // Hide welcome screen
+      welcomeScreen.style.display = 'none';
+
+      // Create new chat ID if none active
+      if (!state.currentChatId) {
+        state.currentChatId = Date.now().toString();
+      }
+
+      // Push user message
+      const userMsg = { role: 'user', content: text };
+      state.messages.push(userMsg);
+      userInput.value = '';
+      userInput.style.height = '52px';
+
+      // Render user message in UI
+      const { msgDiv: userMsgDiv } = createMessageElement('user', text);
+      chatContainer.appendChild(userMsgDiv);
+
+      // Create empty assistant message element
+      const { msgDiv: assistantMsgDiv, contentDiv } = createMessageElement('assistant', '', '');
+      chatContainer.appendChild(assistantMsgDiv);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      const reasoningBox = contentDiv.querySelector('.reasoning-box');
+      const reasoningTextDiv = contentDiv.querySelector('.reasoning-text');
+      const textDiv = contentDiv.querySelector('.markdown-body');
+
+      // Update state for generation
+      state.isGenerating = true;
+      sendBtn.style.display = 'none';
+      stopBtn.style.display = 'flex';
+      state.abortController = new AbortController();
+
+      let assistantContent = '';
+      let assistantReasoning = '';
+
+      try {
+        const payloadMessages = [];
+        if (state.systemPrompt.trim()) {
+          payloadMessages.push({ role: 'system', content: state.systemPrompt.trim() });
+        }
+        state.messages.forEach(m => {
+          payloadMessages.push({ role: m.role, content: m.content });
+        });
+
+        // Headers supporting both Xiaomi official (api-key & Authorization) and OpenRouter
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.apiKey}`,
+          'api-key': state.apiKey,
+          'HTTP-Referer': window.location.href,
+          'X-Title': 'MiMo v2.5 Pro Studio'
+        };
+
+        const response = await fetch(`${state.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify({
+            model: state.model,
+            messages: payloadMessages,
+            temperature: state.temperature,
+            max_tokens: state.maxTokens,
+            stream: true
+          }),
+          signal: state.abortController.signal
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error?.message || errData.message || `HTTP エラー ${response.status}: ${response.statusText}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop(); // Keep last incomplete line
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith(':')) continue;
+            if (trimmed === 'data: [DONE]') break;
+
+            if (trimmed.startsWith('data: ')) {
+              try {
+                const json = JSON.parse(trimmed.substring(6));
+                const delta = json.choices?.[0]?.delta || {};
+
+                // Handle reasoning/thinking token delta
+                const reasoningDelta = delta.reasoning_content || delta.reasoning;
+                if (reasoningDelta) {
+                  assistantReasoning += reasoningDelta;
+                  reasoningBox.style.display = 'block';
+                  reasoningTextDiv.textContent = assistantReasoning;
+                }
+
+                // Handle main message delta
+                if (delta.content) {
+                  assistantContent += delta.content;
+                  textDiv.innerHTML = marked.parse(assistantContent);
+                  addCodeCopyButtons(textDiv);
+                  renderMath(textDiv);
+                }
+
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+              } catch (e) {
+                console.error('SSE parse error:', e, trimmed);
+              }
+            }
+          }
+        }
+
+        // Add assistant message to state
+        state.messages.push({
+          role: 'assistant',
+          content: assistantContent,
+          reasoning: assistantReasoning
+        });
+
+        saveCurrentChat();
+
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          textDiv.innerHTML += '<p style="color: #f87171; font-style: italic;">[応答生成が中断されました]</p>';
+        } else {
+          textDiv.innerHTML = `<p style="color: #f87171;">⚠️ エラー: ${escapeHtml(err.message)}</p>`;
+        }
+      } finally {
+        state.isGenerating = false;
+        sendBtn.style.display = 'flex';
+        stopBtn.style.display = 'none';
+        state.abortController = null;
+      }
+    }
+
+    function stopGeneration() {
+      if (state.abortController) {
+        state.abortController.abort();
+      }
+    }
+
+    function startNewChat() {
+      if (state.isGenerating) stopGeneration();
+      state.currentChatId = null;
+      state.messages = [];
+      chatContainer.innerHTML = '';
+      welcomeScreen.style.display = 'flex';
+      chatContainer.appendChild(welcomeScreen);
+      renderHistory();
+    }
+
+    function clearCurrentChat() {
+      if (confirm('現在のチャット内容を消去しますか？')) {
+        startNewChat();
+      }
+    }
+
+    function saveCurrentChat() {
+      if (!state.currentChatId || state.messages.length === 0) return;
+
+      const title = state.messages[0]?.content.substring(0, 30) || '新しいチャット';
+      const existingIdx = state.conversations.findIndex(c => c.id === state.currentChatId);
+
+      const convObj = {
+        id: state.currentChatId,
+        title: title,
+        updatedAt: new Date().toISOString(),
+        messages: state.messages
+      };
+
+      if (existingIdx >= 0) {
+        state.conversations[existingIdx] = convObj;
+      } else {
+        state.conversations.unshift(convObj);
+      }
+
+      localStorage.setItem('mimo_conversations', JSON.stringify(state.conversations));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      state.conversations.forEach(conv => {
+        const item = document.createElement('div');
+        item.className = `history-item ${conv.id === state.currentChatId ? 'active' : ''}`;
+        item.innerHTML = `
+          <div class="history-item-title"><i class="fa-regular fa-message"></i> ${escapeHtml(conv.title)}</div>
+          <i class="fa-solid fa-trash" style="font-size:0.75rem; opacity:0.6;" onclick="deleteConversation(event, '${conv.id}')"></i>
+        `;
+        item.onclick = (e) => {
+          if (!e.target.classList.contains('fa-trash')) {
+            loadConversation(conv.id);
+          }
+        };
+        historyList.appendChild(item);
+      });
+    }
+
+    function loadConversation(id) {
+      const conv = state.conversations.find(c => c.id === id);
+      if (!conv) return;
+
+      if (state.isGenerating) stopGeneration();
+
+      state.currentChatId = conv.id;
+      state.messages = conv.messages || [];
+
+      chatContainer.innerHTML = '';
+      welcomeScreen.style.display = 'none';
+
+      state.messages.forEach(msg => {
+        const { msgDiv } = createMessageElement(msg.role, msg.content, msg.reasoning || '');
+        chatContainer.appendChild(msgDiv);
+        const textDiv = msgDiv.querySelector('.markdown-body');
+        if (textDiv) {
+          addCodeCopyButtons(textDiv);
+          renderMath(textDiv);
+        }
+      });
+
+      renderHistory();
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    window.deleteConversation = function(e, id) {
+      e.stopPropagation();
+      if (confirm('この会話履歴を削除してもよろしいですか？')) {
+        state.conversations = state.conversations.filter(c => c.id !== id);
+        localStorage.setItem('mimo_conversations', JSON.stringify(state.conversations));
+        if (state.currentChatId === id) {
+          startNewChat();
+        } else {
+          renderHistory();
+        }
+      }
+    };
+
+    function exportChat() {
+      if (state.messages.length === 0) {
+        alert('出力するメッセージ履歴がありません。');
+        return;
+      }
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state.messages, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `mimo_chat_${Date.now()}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    // Run on startup
+    init();
+  </script>
+</body>
+</html>
